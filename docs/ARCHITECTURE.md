@@ -2,7 +2,7 @@
 
 Reviewed and agreed on 28 September 2026. Record every later change here, with its reason, before coding it (see §9 Decisions).
 
-Runtime: Next.js 16 (App Router, Turbopack build), React 19, TypeScript strict, Tailwind 4. Code must run on **Node 20.9+** (`engines` in package.json). Local development uses Node 24, and the host will likely offer 20 or 22, so avoid Node APIs newer than 20.9.
+Runtime: Next.js 16 (App Router; Turbopack for `next dev`, webpack for the production build — `build-standalone.mjs` always passes `--webpack` since 9 Dec 2026, when Turbopack's `next/font/google` loader started failing on Inter), React 19, TypeScript strict, Tailwind 4. Code must run on **Node 20.9+** (`engines` in package.json). Local development uses Node 24, and the host will likely offer 20 or 22, so avoid Node APIs newer than 20.9.
 
 ## 1. Shape
 One Next.js app. No separate backend. The storefront and the panel share one codebase and one database:

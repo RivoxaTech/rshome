@@ -11,10 +11,12 @@ import path from "node:path";
 const root = process.cwd();
 const standaloneDir = path.join(root, ".next", "standalone");
 
-// Turbopack needs native bindings; this dev laptop's Smart App Control once blocked the win32 one
-// (falls back to WASM, which Turbopack's build step refuses to run on). The real deploy build
-// happens on Linux (ARCHITECTURE.md D3), where the native binary loads fine and Turbopack runs.
-const buildCommand = process.platform === "win32" ? "next build --webpack" : "next build";
+// Always webpack, on Linux CI as well as on this laptop. Turbopack's next/font/google loader
+// (Next 16.3.6) fails on Inter ("next/font/google queries have exactly one entry", from
+// src/app/panel/layout.tsx): Google now answers it with https://fonts.gstatic.com/l/font?kit=…
+// URLs that it can't parse. The 9 Dec 2026 CI run failed on exactly that, where the 7 Oct run
+// had passed; webpack's font loader handles the same response. Revisit when Next is upgraded.
+const buildCommand = "next build --webpack";
 
 console.log(`Running ${buildCommand}...`);
 execSync(buildCommand, { stdio: "inherit", cwd: root });

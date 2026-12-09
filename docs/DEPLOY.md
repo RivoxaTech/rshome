@@ -19,7 +19,7 @@ npm ci
 npm run build:standalone
 ```
 
-`scripts/build-standalone.mjs` runs `next build`, copies `public/` and `.next/static` into `.next/standalone`, then deletes every `.env*` file it finds there and fails if one remains (SEC-01: secrets never travel with the bundle; the host's env vars are the only source). A build that dies within seconds with "JavaScript heap out of memory" near 256 MB has picked up `NODE_OPTIONS=--max-old-space-size=256` from a local `.env.production.local` holding the host's values (`next build` loads that file); set `NODE_OPTIONS=--max-old-space-size=4096` in the shell first, which wins over the file. Before zipping, check:
+`scripts/build-standalone.mjs` runs `next build --webpack` (always: Turbopack's Google-font loader fails on Inter, see ARCHITECTURE.md), copies `public/` and `.next/static` into `.next/standalone`, then deletes every `.env*` file it finds there and fails if one remains (SEC-01: secrets never travel with the bundle; the host's env vars are the only source). A build that dies within seconds with "JavaScript heap out of memory" near 256 MB has picked up `NODE_OPTIONS=--max-old-space-size=256` from a local `.env.production.local` holding the host's values (`next build` loads that file); set `NODE_OPTIONS=--max-old-space-size=4096` in the shell first, which wins over the file. Before zipping, check:
 
 ```
 ls -a .next/standalone | grep '^\.env'            # must print nothing
