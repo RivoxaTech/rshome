@@ -13,6 +13,14 @@ const extraServerActionOrigins = (process.env.ALLOWED_ORIGINS ?? "")
 // tooling need eval and websockets the CSP would block, and nothing in development is exposed.
 const isProduction = process.env.NODE_ENV === "production";
 
+// The photos in public/ (the hero sets under /hero, the footer logo under /brand) keep their file
+// names when replaced, so they can't be `immutable` like /media's random names or /_next/static's
+// hashed ones. Next's default for public/ is `max-age=0`: a revalidation round trip before the
+// hero paints on every return to the home page. A day in the cache plus stale-while-revalidate
+// paints it from cache at once and refreshes in the background; a replaced photo reaches
+// returning visitors within a day (ARCHITECTURE.md §5). Production-only like the headers above.
+const PUBLIC_PHOTO_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=2592000";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -35,7 +43,11 @@ const nextConfig: NextConfig = {
       extraServerActionOrigins.length > 0 ? { allowedOrigins: extraServerActionOrigins } : undefined,
   },
   async headers() {
-    return isProduction ? [{ source: "/:path*", headers: [...SECURITY_HEADERS] }] : [];
+    if (!isProduction) return [];
+    return [
+      { source: "/:path*", headers: [...SECURITY_HEADERS] },
+      { source: "/(hero|brand)/:path*", headers: [{ key: "Cache-Control", value: PUBLIC_PHOTO_CACHE_CONTROL }] },
+    ];
   },
 };
 

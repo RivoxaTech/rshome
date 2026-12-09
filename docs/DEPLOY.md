@@ -19,7 +19,7 @@ npm ci
 npm run build:standalone
 ```
 
-`scripts/build-standalone.mjs` runs `next build`, copies `public/` and `.next/static` into `.next/standalone`, then deletes every `.env*` file it finds there and fails if one remains (SEC-01: secrets never travel with the bundle; the host's env vars are the only source). Before zipping, check:
+`scripts/build-standalone.mjs` runs `next build`, copies `public/` and `.next/static` into `.next/standalone`, then deletes every `.env*` file it finds there and fails if one remains (SEC-01: secrets never travel with the bundle; the host's env vars are the only source). A build that dies within seconds with "JavaScript heap out of memory" near 256 MB has picked up `NODE_OPTIONS=--max-old-space-size=256` from a local `.env.production.local` holding the host's values (`next build` loads that file); set `NODE_OPTIONS=--max-old-space-size=4096` in the shell first, which wins over the file. Before zipping, check:
 
 ```
 ls -a .next/standalone | grep '^\.env'            # must print nothing
@@ -105,6 +105,15 @@ curl -sI https://<domain>/ | grep -iE '^(content-security-policy|x-frame-options
 
 Expect exactly six lines and no `x-powered-by`. Repeat for `/panel/login` and `/api/health`. The CSP allows nothing third-party, so if the host injects a script or stylesheet (a "powered by" badge, an analytics snippet), the page will show CSP errors in the browser console: turn the injection off in cPanel rather than loosening the policy. If Apache adds its own `Strict-Transport-Security`, two values appear; remove the Apache one.
 
+**Source exposure (the Git layout in section 8 only).** Passenger lets Apache serve any file that exists under the domain's document root before the request reaches Node. When the Node app root *is* the document root, that is the whole repository:
+
+```
+curl -sI https://<domain>/package.json | head -1      # must be 404 (Next's own), never 200
+curl -sI https://<domain>/.git/HEAD | head -1         # must be 404 or 403
+```
+
+A 200 means the source, `docs/` and the git history are public: add the `.htaccess` from section 7a before anything else. (In the `~/rshome/app/` layout of section 3 the document root is a different folder, so nothing in the bundle is reachable this way.)
+
 **Client IP (SEC-15)**: the rate limits key on the last `X-Forwarded-For` entry and fall back to the literal `unknown`. If the proxy does not send the header, every customer shares one bucket and the site allows ten checkouts per 15 minutes in total. Sign in to the panel once, then in phpMyAdmin:
 
 ```
@@ -124,6 +133,59 @@ SELECT ip, user_agent, created_at FROM sessions ORDER BY created_at DESC LIMIT 1
 7. Restart the app from the Node app screen; the site answers within a few seconds and staff are still signed in.
 8. `/panel` as the Admin at 375 px wide: no sideways scroll, menus open and close.
 9. Delete the test category, product and orders afterwards (orders: cancel or reject, they are kept by design).
+
+## 7a. Images and static files straight from Apache
+
+Why: every product, category and hero image request otherwise travels Apache → Passenger → Node → Next's router → `/media/[...path]` (or Next's `public/` handler), on the single, throttled CPU core shared hosting gives the process, competing with the page renders themselves; a burst of twenty lazy-loaded images on a scroll queues behind each other there. Apache serves a file it can see in the document root by itself (`sendfile`, `Last-Modified`, `ETag`, `Accept-Ranges`), at no cost to Node. This is the same mechanism as the exposure check in section 7, used on purpose. Written for the Git layout of section 8, where the document root is the repository clone; in the section 3 layout, create the same links and `.htaccess` in whatever folder is the domain's document root.
+
+1. In the document root, link the public image folders. Only `media/` is ever linked — never `UPLOAD_DIR` itself, since `proofs/` (payment screenshots) must stay behind `/api/files/proof`:
+
+   ```
+   cd ~/public_html/<domain>
+   ln -s ~/rshome-uploads/media media
+   ln -s public/hero hero
+   ln -s public/brand brand
+   ```
+
+2. Create `.htaccess` in the same folder:
+
+   ```
+   # Repository folders are never app routes: refuse them before Apache or Node sees them.
+   RedirectMatch 404 ^/(\.git|\.github|src|docs|scripts|drizzle|design-reference|node_modules|\.next)(/|$)
+   # Root files of the repository (only matched when the file exists on disk, so no app route is affected).
+   <FilesMatch "^(package(-lock)?\.json|tsconfig\.json|server\.js|.*\.(ts|tsx|mjs|mts|md|yml|yaml)|\.env.*|\.git.*|\.htaccess)$">
+     Require all denied
+   </FilesMatch>
+
+   # The linked image folders. /media names are random and never reused (immutable); the hero and
+   # brand files keep their names when replaced (a day, then refresh in the background) — the same
+   # values src/app/media/[...path]/route.ts and next.config.ts send when Node serves them.
+   <IfModule mod_headers.c>
+     <If "%{REQUEST_URI} =~ m#^/media/.*\.webp$#">
+       Header set Cache-Control "public, max-age=31536000, immutable"
+     </If>
+     <If "%{REQUEST_URI} =~ m#^/(hero|brand)/#">
+       Header set Cache-Control "public, max-age=86400, stale-while-revalidate=2592000"
+     </If>
+   </IfModule>
+   ```
+
+   If the links answer 403, the account's Apache wants `Options +SymLinksIfOwnerMatch` as the first line (both ends of every link are owned by the account, so it is satisfied).
+
+3. Check that Apache, not Node, now answers (an Apache response carries `Last-Modified`, `ETag` and `Accept-Ranges: bytes`; the Node route sends none of the three), that a missing file is still a 404, and that the app is unaffected:
+
+   ```
+   curl -sI https://<domain>/media/products/<any file from UPLOAD_DIR/media/products>-800.webp | grep -iE '^(HTTP|cache-control|last-modified|etag|accept-ranges)'
+   curl -sI https://<domain>/hero/hero-main-1200.webp | grep -iE '^(HTTP|cache-control|last-modified)'
+   curl -sI https://<domain>/media/products/nope-800.webp | head -1
+   curl -s  https://<domain>/api/health
+   ```
+
+   Then open a product page and the home page in a browser: every image renders, and a screenshot opened from `/panel/orders/bank/<n>` still streams through `/api/files/proof`.
+
+4. The three links and `.htaccess` are untracked files in the clone; `git pull` leaves them alone. Add `media`, `hero`, `brand` and `.htaccess` to `.git/info/exclude` on the host so `git status` there stays clean. A new image uploaded through the panel lands in `UPLOAD_DIR/media` and is visible through the link at once; nothing else changes for the app, which keeps serving `/media` itself for any file Apache doesn't find.
+
+**Keeping the process warm.** Passenger stops the Node process after a few idle minutes, and the next visitor waits for Next to boot (several seconds on shared hosting) — the "first load is slow, then it's fine" pattern. Ask the host whether `PassengerMinInstances 1` (or `PassengerPoolIdleTime 0`) may go in `.htaccess`; most shared plans refuse. Otherwise point a free uptime monitor (UptimeRobot, 5-minute interval) at `https://<domain>/api/health`: it touches the database and `UPLOAD_DIR`, so it is a real warm-up, and it doubles as downtime alerting.
 
 ## 8. Updating
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/store/Button";
 import { useCart } from "@/components/store/cart/CartProvider";
 import { DiscountBadge, PriceTag } from "@/components/store/catalog/PriceTag";
 import { QuantityStepper } from "@/components/store/QuantityStepper";
-import { MAX_LINE_QUANTITY } from "@/features/cart/schemas";
+import { MAX_LINE_QUANTITY } from "@/features/cart/limits";
 import type { VariantOption } from "@/features/catalog/service";
 
 /**

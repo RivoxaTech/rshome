@@ -13,8 +13,9 @@ import {
   type ReactNode,
 } from "react";
 import { quoteCartAction } from "@/app/(store)/cart/actions";
+import { MAX_LINE_QUANTITY } from "@/features/cart/limits";
 import type { CartQuote } from "@/features/cart/quote";
-import { MAX_LINE_QUANTITY, type CartInput } from "@/features/cart/schemas";
+import type { CartInput } from "@/features/cart/schemas";
 import { CART_STORAGE_KEY, EMPTY_CART, cartStore } from "./cart-storage";
 
 type CartContextValue = {

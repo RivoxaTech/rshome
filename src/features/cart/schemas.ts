@@ -1,13 +1,14 @@
 import "@/lib/zod-config";
 import { z } from "zod";
-
-const MAX_CART_LINES = 50;
-export const MAX_LINE_QUANTITY = 99;
+import { MAX_CART_LINES, MAX_LINE_QUANTITY } from "./limits";
 
 /**
  * What the browser stores and sends: variant ids, quantities and a coupon code, nothing else
  * (ARCHITECTURE.md §4.1). `z.object` strips unknown keys, so a "unit price" or "total" smuggled
  * into the request never reaches the service; the quote is computed from live rows only.
+ *
+ * Server-side only: the browser's reader of the same shape is `cart-storage.ts#parseStoredCart`
+ * (kept in step by its parity test), so this module and Zod stay out of the storefront bundle.
  */
 export const cartInputSchema = z.object({
   lines: z

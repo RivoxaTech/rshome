@@ -7,7 +7,8 @@ import type { ProductImage } from "@/features/catalog/service";
 import { toDisplayPrice, type DisplayPrice } from "@/features/pricing/display";
 import { formatMoney, paisaToDecimal, type Paisa } from "@/features/pricing/money";
 import type { CartCalculation, CartLineInput, CouponRejectReason } from "@/features/pricing/pricing";
-import { MAX_LINE_QUANTITY, type CartInputLine } from "./schemas";
+import { MAX_LINE_QUANTITY } from "./limits";
+import type { CartInputLine } from "./schemas";
 
 /** A variant as the quote needs it: plain data in paisa, availability already resolved. */
 export type CartVariant = {

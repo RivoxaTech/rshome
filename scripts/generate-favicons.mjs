@@ -23,8 +23,11 @@ async function pngBuffer(size) {
   return sharp(source).resize(size, size, { fit: "cover" }).ensureAlpha().png().toBuffer();
 }
 
+// Palette PNGs (256 colours, dithered): a quarter of the truecolour size with no visible change at
+// icon sizes — the truecolour 512 was 393 KB, and Firefox and Safari fetch the largest icon on a
+// first visit. The .ico frames below stay RGBA because Next's ICO decoder insists on it.
 function png(size, dest) {
-  return sharp(source).resize(size, size, { fit: "cover" }).png().toFile(dest);
+  return sharp(source).resize(size, size, { fit: "cover" }).png({ palette: true, quality: 90, effort: 8, compressionLevel: 9 }).toFile(dest);
 }
 
 /** A minimal, valid .ico container: PNG-compressed frames (supported since Windows Vista,

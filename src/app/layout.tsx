@@ -26,16 +26,13 @@ export const metadata: Metadata = {
   // mode, never an ordinary Safari tab (see manifest.ts) — this is the meta tag that actually
   // makes "Add to Home Screen" produce that standalone launch instead of a plain bookmark.
   appleWebApp: { capable: true, title: siteConfig.storeName, statusBarStyle: "default" },
-  // icon.png/apple-icon.png (Next's file-convention icons) already cover the modern cases; these
-  // are the precise small sizes some browsers' bookmark bars and tab strips still prefer, plus
-  // the Windows pinned-tile config (browserconfig.xml, scripts/_make-favicons.mjs generated both
-  // from the same logo as icon.png — rerun it if the logo ever changes).
-  icons: {
-    icon: [
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-    ],
-  },
+  // The tab, bookmark and home-screen icons are Next's file conventions next to this file:
+  // favicon.ico (16/32/48 frames), icon.png (512) and apple-icon.png (180), all written by
+  // scripts/generate-favicons.mjs. Never add an `icons` entry here: Next only links the
+  // file-convention icon.png/apple-icon.png when `metadata.icons` is unset
+  // (next/dist/lib/metadata/resolve-metadata.js), so the 7 Oct 2026 `icons` entry for the
+  // 16/32 PNGs had silently dropped the apple-touch-icon from every page. The Windows
+  // pinned-tile config below is separate (browserconfig.xml).
   other: {
     // Keep in sync with manifest.ts's theme_color and browserconfig.xml's TileColor.
     "msapplication-TileColor": "#3a2f22",

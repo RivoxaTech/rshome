@@ -72,7 +72,10 @@ export function HeroSection({
         width={image.width}
         height={image.height}
         sizes="100vw"
+        // The page's LCP candidate: `preload` starts the download from <head>, and `fetchPriority`
+        // keeps it ahead of the fonts and scripts the browser would otherwise queue it behind.
         preload
+        fetchPriority="high"
         className="absolute inset-0 h-[120%] w-full object-cover"
         style={{ transform: restingTransform(0) }}
       />
