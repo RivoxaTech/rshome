@@ -36,9 +36,9 @@ export function FeaturedSection({
         {products.map((product) => (
           <article
             key={product.id}
-            className="tilt-card bg-background group w-[280px] shrink-0 snap-start lg:w-[330px]"
+            className="tilt-card bg-background group flex w-[280px] shrink-0 snap-start flex-col lg:w-[330px]"
           >
-            <Link href={`/product/${product.slug}`} className="relative block aspect-[3/4] w-full overflow-hidden">
+            <Link href={`/product/${product.slug}`} className="relative block aspect-[3/4] w-full shrink-0 overflow-hidden">
               {product.image ? (
                 <Image
                   src={product.image.path}
@@ -54,12 +54,21 @@ export function FeaturedSection({
               )}
               {product.price.badge && <DiscountBadge label={product.price.badge} className="absolute top-3 left-3" />}
             </Link>
-            <div className="p-6">
-              <h3 className="font-serif text-2xl">{product.name}</h3>
+            <div className="flex flex-1 flex-col p-6">
+              {/* Same rule as the shop grid: name and description up to two lines each with "…", no
+                  reserved room; the cards in the row are equally tall and the price and button sit at
+                  the bottom, so any extra space is above the price of the shorter card. */}
+              <h3 title={product.name} className="line-clamp-2 font-serif text-xl leading-tight sm:text-2xl">
+                {product.name}
+              </h3>
               {product.shortDescription && (
-                <p className="text-muted-foreground mt-1 text-xs">{product.shortDescription}</p>
+                <p className="text-muted-foreground/75 mt-1 line-clamp-2 text-[11px] leading-4 sm:text-xs">
+                  {product.shortDescription}
+                </p>
               )}
-              <PriceTag price={product.price} from={product.priceFrom} className="mt-4 text-sm tracking-[0.02em] sm:tracking-widest" />
+              <div className="mt-auto pt-4">
+                <PriceTag price={product.price} from={product.priceFrom} className="text-sm tracking-[0.02em] sm:tracking-widest" />
+              </div>
               <div className="mt-5">
                 <CardCartButton card={product} />
               </div>
