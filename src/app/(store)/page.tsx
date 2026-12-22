@@ -37,12 +37,11 @@ export default async function HomePage() {
     getContactInfo(),
     getSocialLinks(),
   ]);
-  const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
-
-  const wholesaleImages = homeContent.wholesale.imageCategorySlugs.flatMap((slug) => {
-    const category = categoryBySlug.get(slug);
-    return category?.imagePath ? [{ path: category.imagePath, alt: category.name }] : [];
-  });
+  // The wholesale mosaic shows the first four categories that have an image, whatever they are
+  // called: naming specific slugs here left it nearly empty once the real categories differed.
+  const wholesaleImages = categories
+    .flatMap((category) => (category.imagePath ? [{ path: category.imagePath, alt: category.name }] : []))
+    .slice(0, 4);
 
   const organizationJsonLd = buildOrganizationJsonLd({
     name: identity.storeName,

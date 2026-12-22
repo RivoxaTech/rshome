@@ -41,7 +41,8 @@ export const homeContent = {
     headingLines: ["The Art", " Of Being Home"],
     copy: "Curated home essentials, elegant tableware and timeless pieces for your space.",
     primaryCta: { label: "Shop Collection", href: "/shop" },
-    secondaryCta: { label: "Explore Tableware", href: "/category/tableware" },
+    // Not a link to any one category: its name or slug can change in the panel.
+    secondaryCta: { label: "Explore Collections", href: "/#collections" },
   },
   collections: {
     eyebrow: "Collections",
@@ -92,8 +93,6 @@ export const homeContent = {
     copy: "Looking for tableware, tea sets or home essentials in larger quantities? RS HOME offers wholesale and bulk purchasing options for businesses, events and hospitality requirements.",
     primaryCta: { label: "Request Wholesale Pricing", href: "/wholesale" },
     secondaryCta: { label: "Contact Us", href: "/wholesale" },
-    // Same 4 seeded category images as the Collections grid, reused in the demo's mosaic order.
-    imageCategorySlugs: ["tableware", "tea-sets", "trays", "decor"],
   },
   why: {
     eyebrow: "Why RS Home",
@@ -114,7 +113,9 @@ export const homeContent = {
  */
 export function storyFor(category: { slug: string; name: string; description: string | null }, index: number): StoryContent {
   const override: StoryContent | undefined = homeContent.stories[category.slug];
-  if (override) return override;
+  // An override is hand-written for the category as the demo named it; once the owner renames the
+  // category its copy would describe the old name, so it only applies while the name still matches.
+  if (override && override.eyebrow.toLowerCase() === category.name.trim().toLowerCase()) return override;
   return {
     eyebrow: category.name,
     title: category.name,

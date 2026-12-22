@@ -13,12 +13,17 @@ export function PasswordInput({
   name,
   autoComplete,
   required,
+  value,
+  onChange,
   "aria-invalid": ariaInvalid,
 }: {
   id: string;
   name: string;
   autoComplete?: string;
   required?: boolean;
+  /** Pass both to keep the text in React state (the login form does, so a failed sign-in does not blank it); omit both for an uncontrolled field. */
+  value?: string;
+  onChange?: (value: string) => void;
   "aria-invalid"?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
@@ -31,6 +36,8 @@ export function PasswordInput({
         type={visible ? "text" : "password"}
         autoComplete={autoComplete}
         required={required}
+        value={value}
+        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
         aria-invalid={ariaInvalid}
         className={inputClass}
       />

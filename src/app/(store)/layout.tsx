@@ -4,13 +4,12 @@ import { CartProvider } from "@/components/store/cart/CartProvider";
 import { FloatingActions } from "@/components/store/FloatingActions";
 import { Footer } from "@/components/store/Footer";
 import { Header } from "@/components/store/Header";
-import { STORE_NAV_ITEMS } from "@/components/store/nav-items";
+import { buildNavItems } from "@/components/store/nav-items";
 import { whatsAppHref } from "@/components/store/WhatsAppButton";
 import { features } from "@/config/features";
 import { siteConfig } from "@/config/site.config";
+import { getStoreCategories } from "@/features/catalog/service";
 import { getAnnouncementText, getContactInfo, getSocialLinks, getStoreIdentity } from "@/features/settings/service";
-
-const navItems = features.wholesale ? STORE_NAV_ITEMS : STORE_NAV_ITEMS.filter((item) => item.href !== "/wholesale");
 
 // ARCHITECTURE.md D7: render per request, never statically cached, so settings/discount/stock
 // changes are visible on the next load and the build never needs a database connection.
@@ -23,7 +22,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [contact, socialLinks, identity, announcementText] = await Promise.all([getContactInfo(), getSocialLinks(), getStoreIdentity(), getAnnouncementText()]);
+  const [contact, socialLinks, identity, announcementText, categories] = await Promise.all([
+    getContactInfo(),
+    getSocialLinks(),
+    getStoreIdentity(),
+    getAnnouncementText(),
+    getStoreCategories(),
+  ]);
+  // The menu's categories are the panel's own, read on every request like the rest of this layout.
+  const navItems = buildNavItems(categories, { wholesale: features.wholesale });
 
   return (
     <CartProvider>

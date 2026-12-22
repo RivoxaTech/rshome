@@ -7,6 +7,11 @@ describe("storyFor (D64)", () => {
     expect(story).toMatchObject({ title: "Tableware, refined.", cta: "Shop Tableware →", reverse: false });
   });
 
+  it("stops using the override once the owner renames the category, so the section shows the new name", () => {
+    const story = storyFor({ slug: "tableware", name: "Dinnerware", description: "Everything for the table." }, 0);
+    expect(story).toMatchObject({ eyebrow: "Dinnerware", title: "Dinnerware", copy: "Everything for the table.", cta: "Shop Dinnerware →" });
+  });
+
   it("derives a real section from the category's own name/description when there's no override", () => {
     const story = storyFor({ slug: "wall-art", name: "Wall Art", description: "Statement pieces for any room." }, 1);
     expect(story).toEqual({

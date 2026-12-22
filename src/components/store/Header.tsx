@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/store/cart/CartProvider";
+import { MobileNav } from "@/components/store/MobileNav";
+import { NavDropdown } from "@/components/store/NavDropdown";
 import { Icon, ICON_PATHS } from "@/components/ui/Icon";
 import type { StoreNavItem } from "@/components/store/nav-items";
 
@@ -65,15 +67,19 @@ export function Header({
           </Link>
 
           <nav className="hidden items-center gap-9 lg:flex">
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="hover:text-champagne relative text-[11px] tracking-[0.22em] uppercase transition-colors"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {navItems.map((item) =>
+              item.children ? (
+                <NavDropdown key={item.label} label={item.label} links={item.children} />
+              ) : (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="hover:text-champagne relative text-[11px] tracking-[0.22em] uppercase transition-colors"
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
           </nav>
 
           <div className="flex items-center gap-5">
@@ -93,30 +99,21 @@ export function Header({
             </button>
             <button
               type="button"
-              aria-label="Menu"
+              aria-label={open ? "Close menu" : "Menu"}
               aria-expanded={open}
               aria-controls="store-mobile-nav"
               onClick={() => setOpen((v) => !v)}
               className="lg:hidden"
             >
-              <Icon d={ICON_PATHS.menu} />
+              <Icon d={open ? ICON_PATHS.close : ICON_PATHS.menu} />
             </button>
           </div>
         </div>
 
         {open && (
           // No background of its own: the wrapper's translucent blur covers the header row and this panel.
-          <nav id="store-mobile-nav" className="border-border/60 grid gap-4 border-t px-6 py-6 lg:hidden">
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="text-[11px] tracking-[0.22em] uppercase"
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav aria-label="Main menu" className="border-border/60 border-t px-6 py-5 lg:hidden">
+            <MobileNav items={navItems} onNavigate={() => setOpen(false)} />
           </nav>
         )}
       </div>

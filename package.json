@@ -6,8 +6,8 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "dev:webpack": "next dev --webpack",
+    "dev": "next dev --webpack",
+    "dev:turbopack": "next dev",
     "build": "next build",
     "build:standalone": "node scripts/build-standalone.mjs",
     "start:standalone": "node --env-file=.env.local .next/standalone/server.js",
